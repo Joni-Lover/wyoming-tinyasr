@@ -29,6 +29,10 @@ PORT = 10300
 RATE, WIDTH, CHANNELS = 16000, 2, 1
 LANGUAGES = ["en", "ru", "uk"]  # of the en-ru-uk model
 DEFAULTS = {"beam": 4, "threads": 3, "log_text": False, "save_audio": False, "save_limit": 500}
+# The model misses words in quiet speech and at the very edges of a recording; both values are measured,
+# see docs/BENCHMARK.md.
+PEAK = 0.3  # quieter recordings are made louder up to this share of full scale
+SILENCE = 0.3  # seconds added before and after the command
 
 INFO = Info(
     asr=[
@@ -51,6 +55,17 @@ INFO = Info(
         )
     ]
 )
+
+
+def prepare(pcm: bytes) -> array:
+    """16-bit audio as the float samples the model gets: loud enough and with silence around it."""
+    samples = array("h", pcm)
+    if not samples:
+        return array("f")
+    peak = max(map(abs, samples))
+    scale = max(1 / 32768, PEAK / peak) if peak else 1 / 32768
+    silence = array("f", [0.0]) * int(SILENCE * RATE)
+    return silence + array("f", map(scale.__mul__, samples)) + silence
 
 
 class TinyAsr:
@@ -78,7 +93,7 @@ class TinyAsr:
         self.lib.tinyasr_set_threads(self.models, threads)
 
     def transcribe(self, pcm: bytes, language: str) -> str:
-        samples = array("f", map((1 / 32768).__mul__, array("h", pcm)))
+        samples = prepare(pcm)
         if not samples:
             return ""
         error = C.create_string_buffer(512)

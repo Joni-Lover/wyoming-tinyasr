@@ -1,6 +1,6 @@
 # Benchmark: TinyASR and GigaAM, Russian
 
-Measured on 2026-12-28; the TinyASR rows were repeated with the same word error rates on 2026-12-29, on the image of version 0.2.0. **GigaAM is more accurate, especially with a far-field microphone. TinyASR needs far less memory and time.**
+GigaAM was measured on 2026-12-28, TinyASR on 2026-12-29 on the image of version 0.2.0, which [prepares the audio](#preparing-the-audio) first. **GigaAM is more accurate, especially with a far-field microphone. TinyASR needs far less memory and time.**
 
 ## Setup
 
@@ -16,13 +16,24 @@ Host: AMD Ryzen 7 8845HS, Docker. The datasets and commands are described in [be
 | Dataset | Engine | Word error rate | Exact phrases | p50 / p95 |
 |---|---|---|---|---|
 | `massive`, 233 assistant commands | GigaAM | 2.7 % | 208/233 (89 %) | 0.23 / 0.47 s |
-| | TinyASR | 6.9 % | 184/233 (79 %) | 0.05 / 0.10 s |
+| | TinyASR | 6.3 % | 185/233 (79 %) | 0.05 / 0.10 s |
 | `golos`, 200 commands, far-field | GigaAM | 9.5 % | 149/200 (75 %) | 0.19 / 0.33 s |
-| | TinyASR | 22.6 % | 90/200 (45 %) | 0.05 / 0.09 s |
+| | TinyASR | 17.0 % | 110/200 (55 %) | 0.04 / 0.08 s |
 
 Noise and silence (12 recordings): neither engine invented text. Container memory after the runs: GigaAM 1.66 GiB, TinyASR about 100 MiB.
 
-In that earlier run, the difference in word error rate (95 % bootstrap interval) was +4.2 points [+2.6; +5.8] on `massive` and +13.5 points [+9.3; +18.1] on `golos`.
+Without the preparation, TinyASR had 6.9 % on `massive` and 22.6 % on `golos`; the difference from GigaAM (95 % bootstrap interval) was then +4.2 points [+2.6; +5.8] and +13.5 points [+9.3; +18.1].
+
+## Preparing the audio
+
+Before recognition the app makes a quiet recording louder, up to a peak of 0.3 of full scale, and adds 0.3 s of silence before and after it. Loud recordings keep their level. The values were chosen on every other recording of `massive` and `golos` and checked on the rest:
+
+| Word error rate | `massive` | `golos` |
+|---|---|---|
+| half used to choose: without → with | 6.88 → 6.32 % | 24.57 → 18.25 % |
+| other half: without → with | 6.92 → 6.36 % | 20.85 → 15.47 % |
+
+Faint noise (the noise recordings at 1 % and 0.1 % of their volume) and pure silence still gave no text. GigaAM, as the Whisper app runs it, gets no such preparation, and would gain from amplification too: see below. A satellite that already amplifies its microphone will gain less than `golos` suggests.
 
 ## Checked for artefacts (earlier run)
 
@@ -39,6 +50,6 @@ In that earlier run, the difference in word error rate (95 % bootstrap interval)
 
 ## aarch64 and Raspberry Pi 5
 
-The `aarch64` image under QEMU emulating a Cortex-A76 gave the same 6.9 % and 184/233 on `massive`. System libraries, not the code, cause small differences between base images: the TinyASR library was bit-identical, while 8 of 200 `golos` texts differed between Debian bookworm and trixie.
+Without the preparation, the `aarch64` image under QEMU emulating a Cortex-A76 gave the same 6.9 % and 184/233 on `massive` as the `amd64` one. System libraries, not the code, cause small differences between base images: the TinyASR library was bit-identical, while 8 of 200 `golos` texts differed between Debian bookworm and trixie.
 
 On a real Raspberry Pi 5, three phrases of 2–3 s were recognized in 0.07–0.17 s, and the idle app used 84 MB.

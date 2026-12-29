@@ -14,6 +14,7 @@ First release meant for installation from the app repository.
 
 ### Changed
 
+- Fewer errors in quiet and far-field speech: quiet recordings are made louder and silence is added around them before recognition (Russian benchmark, far-field: 22.6 % → 17.0 % word error rate).
 - **Breaking:** recordings are saved in the `recordings` folder of the app configuration instead of `/share/tinyasr`, and are left out of backups.
 - Home Assistant discovery uses the Supervisor Unix socket; the app no longer receives an API token.
 - TinyASR updated to the revision licensed under Apache-2.0 (same code and models).

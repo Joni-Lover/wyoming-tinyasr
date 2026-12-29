@@ -21,6 +21,7 @@ The app replaces only the speech-to-text step.
 
 ## Behavior
 
+- Quiet audio is made louder and silence is added around it before recognition ([measured](BENCHMARK.md#preparing-the-audio)). Saved recordings stay as received.
 - One recognition runs at a time.
 - A failure is reported to Home Assistant as a Wyoming `error` event.
 - The app announces itself through the Supervisor `discovery` endpoint, over the Unix socket the Supervisor mounts into the container. It asks for no API token (`supervisor_api_tcp: false`). Supervisors without the socket are still served with a token.
@@ -29,5 +30,5 @@ The app replaces only the speech-to-text step.
 
 ## Ideas, not implemented
 
-- Context hints from the names of entities and areas (`tinyasr_file_set_context`).
+- Context hints from the names of entities and areas (`tinyasr_file_set_context`). Tried on 60 synthesised Russian commands with 20 device and room names: 4 more names were recognized, but case endings broke («у Ксюша» for «у Ксюши»), the library keeps at most 32 phrases, and 12 of 200 `golos` texts changed without a clear gain. Not worth it in this form.
 - End-of-turn detection by TinyASR instead of Home Assistant.

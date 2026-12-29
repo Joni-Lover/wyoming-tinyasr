@@ -14,8 +14,8 @@ A Home Assistant app (formerly "add-on") that gives [Assist](https://www.home-as
 | | TinyASR (this app) | GigaAM in the Whisper app |
 |---|---|---|
 | Memory on a Raspberry Pi 5 | about 85 MB idle | about 1.6 GB |
-| Russian commands, close microphone (word error rate) | 6.9 % | 2.7 % |
-| Russian commands, far-field microphone (word error rate) | 22.6 % | 9.5 % |
+| Russian commands, close microphone (word error rate) | 6.3 % | 2.7 % |
+| Russian commands, far-field microphone (word error rate) | 17.0 % | 9.5 % |
 
 Choose it when memory matters more than the last percent of accuracy. If your satellites hear you from across the room and you have memory to spare, a larger model will serve you better. The accuracy figures are for Russian only, measured on a PC; see [the benchmark](docs/BENCHMARK.md) for the method and its limits.
 

@@ -10,6 +10,7 @@ import tempfile
 import threading
 import unittest
 import wave
+from array import array
 from functools import partial
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -127,6 +128,27 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
                 lengths.append(wav.getnframes())
         self.assertEqual(lengths, [200, 300])
         self.assertTrue((self.save_dir / "keep-me.wav").exists())
+
+
+class PrepareTest(unittest.TestCase):
+    PAD = int(server.SILENCE * server.RATE)
+
+    def speech(self, *values: int) -> list[float]:
+        """The samples between the added silence."""
+        result = server.prepare(array("h", values).tobytes())
+        self.assertEqual(list(result[: self.PAD]), [0.0] * self.PAD)
+        self.assertEqual(list(result[-self.PAD :]), [0.0] * self.PAD)
+        return list(result[self.PAD : -self.PAD])
+
+    def test_quiet_speech_is_made_louder(self) -> None:
+        self.assertEqual([round(x, 4) for x in self.speech(100, -200, 50)], [0.15, -0.3, 0.075])
+
+    def test_loud_speech_and_silence_keep_their_level(self) -> None:
+        self.assertEqual(self.speech(16384, -32768), [0.5, -1.0])
+        self.assertEqual(self.speech(0, 0), [0.0, 0.0])
+
+    def test_no_audio(self) -> None:
+        self.assertEqual(len(server.prepare(b"")), 0)
 
 
 class StartupTest(unittest.TestCase):
