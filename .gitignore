@@ -1,0 +1,16 @@
+# Voice recordings and benchmark results stay local
+/data/
+*.wav
+*.mp3
+*.opus
+
+# Models are downloaded during the image build
+/models/
+*.tzf
+*.tzf.gz
+*.onnx
+
+/target/
+__pycache__/
+.venv/
+.env

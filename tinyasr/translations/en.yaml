@@ -1,0 +1,18 @@
+configuration:
+  beam:
+    name: Beam width
+    description: Search width. 1 is faster, higher values are more accurate.
+  threads:
+    name: CPU threads
+    description: Number of CPU cores used for recognition. Leave one for the rest of the system.
+  log_text:
+    name: Log recognized text
+    description: Write what was recognized to the app log.
+  save_audio:
+    name: Save audio
+    description: >-
+      Keep the voice requests in the "recordings" folder of the app configuration.
+      They contain your voice and everything heard around it.
+  save_limit:
+    name: Recordings to keep
+    description: The oldest recordings are deleted beyond this number.

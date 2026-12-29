@@ -1,0 +1,34 @@
+# https://developers.home-assistant.io/docs/apps/configuration
+name: TinyASR
+version: "0.2.0"
+slug: tinyasr
+description: Fast, lightweight speech-to-text for Assist (English, Russian, Ukrainian)
+url: https://github.com/Joni-Lover/wyoming-tinyasr/tree/main/tinyasr
+image: ghcr.io/joni-lover/wyoming-tinyasr
+stage: experimental
+arch:
+  - aarch64
+  - amd64
+discovery:
+  - wyoming
+# discovery goes over the Unix socket, so the app needs no API token
+supervisor_api_tcp: false
+watchdog: tcp://[HOST]:[PORT:10300]
+map:
+  - type: app_config
+    read_only: false
+# voice recordings stay out of backups
+backup_exclude:
+  - "*/recordings/*"
+options:
+  beam: 4
+  threads: 3
+  log_text: false
+  save_audio: false
+  save_limit: 500
+schema:
+  beam: int(1,8)
+  threads: int(1,16)
+  log_text: bool
+  save_audio: bool
+  save_limit: int(1,10000)

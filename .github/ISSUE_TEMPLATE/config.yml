@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Recognition accuracy of the model
+    url: https://github.com/dkaraush/tinyasr/issues
+    about: The model itself is developed upstream.
+  - name: Security problem
+    url: https://github.com/Joni-Lover/wyoming-tinyasr/security/advisories/new
+    about: Report it privately.

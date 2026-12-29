@@ -1,0 +1,26 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: App version
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Home Assistant and hardware
+      placeholder: Home Assistant OS 18.5, Core 2026.12, Raspberry Pi 5 8 GB
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: App log
+      description: Settings → Apps → TinyASR → Log. Remove recognized text you do not want to publish.
+      render: text

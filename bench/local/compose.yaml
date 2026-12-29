@@ -1,0 +1,22 @@
+# Both engines on this computer, for bench.py. See ../README.md.
+name: tinyasr-bench
+
+services:
+  gigaam:
+    # the image of the Home Assistant Whisper app
+    image: ghcr.io/home-assistant/app-whisper:3.10.0
+    # the same arguments as the app with language=ru, stt_library=onnx-asr, model=auto
+    entrypoint: [python3, -m, wyoming_faster_whisper]
+    command: [--uri, "tcp://0.0.0.0:10300", --model, auto, --stt-library, onnx-asr, --beam-size, "1",
+              --language, ru, --vad-clip, --data-dir, /data, --download-dir, /data]
+    volumes:
+      - ../../data/gigaam:/data
+    ports: ["127.0.0.1:10300:10300"]
+    # no CPU limit: onnxruntime ignores cpuset when it picks its thread count and would be oversubscribed
+    healthcheck:
+      disable: true
+
+  tinyasr:
+    # our Home Assistant app with its default options
+    build: ../../tinyasr
+    ports: ["127.0.0.1:10301:10300"]

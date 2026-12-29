@@ -1,0 +1,34 @@
+#include <tunables/global>
+
+# The server reads its own files and writes only to its data and config folders.
+profile tinyasr flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+  network unix stream,
+  signal,
+
+  # the Docker init and the Python server
+  /sbin/docker-init rix,
+  /usr/bin/** rix,
+  /usr/local/bin/** rix,
+
+  # read everything in the image, map the libraries
+  / r,
+  /** r,
+  /app/*.so m,
+  /usr/lib/** m,
+  /usr/local/lib/** m,
+
+  # options, recordings, the Supervisor socket, temporary files
+  /data/** rw,
+  /config/** rw,
+  /run/supervisor/** rw,
+  /tmp/** rwk,
+  /dev/null rw,
+  /proc/*/task/*/comm rw,
+}
