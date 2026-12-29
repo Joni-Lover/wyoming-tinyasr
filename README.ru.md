@@ -2,7 +2,7 @@
 
 [English](README.md) · **Русский**
 
-Приложение Home Assistant (раньше «дополнение»): локальное распознавание речи для [Assist](https://www.home-assistant.io/voice_control/) на [TinyASR](https://github.com/dkaraush/tinyasr) по протоколу [Wyoming](https://github.com/OHF-Voice/wyoming). Маленькое и быстрое, понимает **русский, английский и украинский**.
+Приложение Home Assistant (раньше «дополнение»): локальное распознавание речи для [Assist](https://www.home-assistant.io/voice_control/) на [TinyASR](https://github.com/dkaraush/tinyasr) по протоколу [Wyoming](https://github.com/OHF-Voice/wyoming). Маленькое и быстрое, сразу понимает **русский, английский и украинский**, модели для многих других языков скачивает по выбору.
 
 > **Статус: экспериментальный.** Работает на Raspberry Pi 5, но в реальной работе проверено мало.
 

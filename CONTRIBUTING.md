@@ -7,7 +7,7 @@ Thank you for helping. Open an issue before a larger change, so that the directi
 | Path | Content |
 |---|---|
 | `repository.yaml` | what makes this repository an app repository |
-| `tinyasr/` | the app: server, image, configuration, user documentation |
+| `tinyasr/` | the app: server, model catalog, image, configuration, user documentation |
 | `tests/` | protocol tests of the server with a fake recognizer |
 | `bench/` | accuracy and latency benchmark for speech-to-text engines |
 | `docs/` | architecture and benchmark results |
@@ -23,6 +23,16 @@ python -m unittest discover -s bench
 ```
 
 The Unix socket test is skipped on Windows. Changes that can affect recognition are checked with the [benchmark](bench/README.md).
+
+## Updating TinyASR
+
+The commit appears in `tinyasr/Dockerfile` and `tinyasr/catalog.py`. The catalog also holds the checksum of every model at that commit, which this prints:
+
+```sh
+gh api "repos/dkaraush/tinyasr/contents/models?ref=<commit>" --jq '.[] | select(.name | endswith(".tzf.gz")) | "\"\(.name | rtrimstr(".tzf.gz"))\": \"\(.sha)\","'
+```
+
+A new or removed model also changes the list in `tinyasr/config.yaml`. Run the benchmark afterwards.
 
 ## Trying your change on Home Assistant
 

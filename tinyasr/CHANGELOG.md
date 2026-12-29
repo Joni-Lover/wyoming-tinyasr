@@ -11,6 +11,9 @@ First release meant for installation from the app repository.
 - Prebuilt, signed images for `aarch64` and `amd64`.
 - Translations of the options (English, Russian, Ukrainian), icon and logo.
 - AppArmor profile.
+- Models for other languages, chosen in the `models` option and downloaded on demand, with a checksum.
+- `hints`: words to favour, such as device and room names.
+- `end_of_turn` (experimental, off by default): answer as soon as TinyASR hears that the command is finished.
 
 ### Changed
 

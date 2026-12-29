@@ -1,4 +1,17 @@
 configuration:
+  models:
+    name: Speech models
+    description: >-
+      Each model is named after its languages. Models other than en-ru-uk are downloaded
+      once, about 30-40 MB each.
+  hints:
+    name: Words to favour
+    description: Names of devices and rooms that are recognized wrong. Keep the list short.
+  end_of_turn:
+    name: Detect the end of a command (experimental)
+    description: >-
+      Answer as soon as TinyASR hears that you have finished, without waiting for the pause.
+      It can cut a command short.
   beam:
     name: Beam width
     description: Search width. 1 is faster, higher values are more accurate.

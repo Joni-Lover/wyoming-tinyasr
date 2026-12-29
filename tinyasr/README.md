@@ -2,7 +2,8 @@
 
 Fast, lightweight speech-to-text for Assist, running entirely on your Home Assistant.
 
-- English, Russian and Ukrainian, with punctuation
+- English, Russian and Ukrainian built in, many other languages downloaded on demand
+- Text with punctuation; optional words to favour and end-of-command detection
 - About 85 MB of memory on a Raspberry Pi 5
 - Discovered by the Wyoming integration
 

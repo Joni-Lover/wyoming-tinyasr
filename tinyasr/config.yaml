@@ -2,7 +2,7 @@
 name: TinyASR
 version: "0.2.0"
 slug: tinyasr
-description: Fast, lightweight speech-to-text for Assist (English, Russian, Ukrainian)
+description: Fast, lightweight speech-to-text for Assist in many languages
 url: https://github.com/Joni-Lover/wyoming-tinyasr/tree/main/tinyasr
 image: ghcr.io/joni-lover/wyoming-tinyasr
 stage: experimental
@@ -16,16 +16,26 @@ supervisor_api_tcp: false
 map:
   - type: app_config
     read_only: false
-# voice recordings stay out of backups
+# voice recordings and downloaded models stay out of backups
 backup_exclude:
   - "*/recordings/*"
+  - "*/models/*"
 options:
+  models:
+    - en-ru-uk
+  hints: []
+  end_of_turn: false
   beam: 4
   threads: 3
   log_text: false
   save_audio: false
   save_limit: 500
 schema:
+  models:
+    - list(am|ar|be|bg-sr-hr-bs-sl-mk|bn|el|en-es-it-pt|en-fa|en-km|en-ru-uk|fa|fr-de|gu-bn-pa-si-or-as|he|hi-mr-ur|hu-fi-et|id-ms|ja|ka-hy|kk-ky|ko|ku|lt-lv|mn|my|nl-sv-no-da-is-af|pl-cs-sk|ro-sq|ta-te-kn-ml|tg|th-lo|tk|tr-az|tt-ba|uz|vi|yue|zh)
+  hints:
+    - str
+  end_of_turn: bool
   beam: int(1,8)
   threads: int(1,16)
   log_text: bool

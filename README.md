@@ -5,7 +5,7 @@
 
 **English** · [Русский](README.ru.md)
 
-A Home Assistant app (formerly "add-on") that gives [Assist](https://www.home-assistant.io/voice_control/) local speech-to-text with [TinyASR](https://github.com/dkaraush/tinyasr) over the [Wyoming protocol](https://github.com/OHF-Voice/wyoming). It is small and fast, and understands **English, Russian and Ukrainian**.
+A Home Assistant app (formerly "add-on") that gives [Assist](https://www.home-assistant.io/voice_control/) local speech-to-text with [TinyASR](https://github.com/dkaraush/tinyasr) over the [Wyoming protocol](https://github.com/OHF-Voice/wyoming). It is small and fast, understands **English, Russian and Ukrainian** out of the box, and downloads models for many other languages on demand.
 
 > **Status: experimental.** It runs on a Raspberry Pi 5, but has had little real-world use yet.
 
@@ -44,7 +44,7 @@ The code of this repository is licensed under [GPL-3.0](LICENSE). The app image 
 
 | Component | License |
 |---|---|
-| [TinyASR](https://github.com/dkaraush/tinyasr) by dkaraush, with its `en-ru-uk` model (trained primarily on [YODAS](https://huggingface.co/datasets/espnet/yodas3), CC BY 3.0) | Apache-2.0 |
+| [TinyASR](https://github.com/dkaraush/tinyasr) by dkaraush, with its models (`en-ru-uk` in the image, the others downloaded on demand; trained primarily on [YODAS](https://huggingface.co/datasets/espnet/yodas3), CC BY 3.0) | Apache-2.0 |
 | [Silero VAD](https://github.com/snakers4/silero-vad) | MIT |
 | [wyoming](https://github.com/OHF-Voice/wyoming) | MIT |
 

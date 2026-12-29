@@ -35,6 +35,18 @@ Before recognition the app makes a quiet recording louder, up to a peak of 0.3 o
 
 Faint noise (the noise recordings at 1 % and 0.1 % of their volume) and pure silence still gave no text. GigaAM, as the Whisper app runs it, gets no such preparation, and would gain from amplification too: see below. A satellite that already amplifies its microphone will gain less than `golos` suggests.
 
+## End of a command
+
+The `end_of_turn` option asks TinyASR's end-of-turn head while the audio arrives (greedy, low-CPU live session; a text must already be there). Measured on the recordings above followed by 2.5 s of digital silence, against a fixed pause of 0.7 s after the last loud sound:
+
+| | `massive` | `golos` |
+|---|---|---|
+| ended by TinyASR before the audio ran out | 216/233 | 174/200 |
+| commands cut short | 3 (1.3 %) | 3 (1.5 %) |
+| median time saved | 0.10 s | 0.08 s |
+
+Accepting only a probability above 0.9 instead of 0.5 cut nothing short, but then it ended 97 and 21 commands, so the option keeps the library's own 0.5. Real rooms are not silent, and Home Assistant measures its pause differently: treat the figures as a guide.
+
 ## Checked for artefacts (earlier run)
 
 - **Numbers.** TinyASR writes "13" where the reference spells the word, which counts as an error. Without phrases containing digits or Latin letters, `massive` gives 1.2 % against 3.5 %.

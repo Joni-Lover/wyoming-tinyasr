@@ -1,6 +1,8 @@
 """Protocol tests with a fake recognizer; the real library is covered by the benchmark (bench/)."""
 
 import asyncio
+import gzip
+import hashlib
 import http.client
 import json
 import socket
@@ -14,6 +16,7 @@ from array import array
 from functools import partial
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from unittest import mock
 
 from wyoming.asr import Transcribe, Transcript
 from wyoming.audio import AudioChunk, AudioStart, AudioStop
@@ -41,16 +44,36 @@ class Supervisor(BaseHTTPRequestHandler):
         pass
 
 
-class FakeRecognizer:
+class FakeListener:
     def __init__(self) -> None:
-        self.calls: list[tuple[int, str]] = []
-        self.fails = False
+        self.ended = False
+        self.closed = False
 
-    def transcribe(self, pcm: bytes, language: str) -> str:
+    def heard_end(self, audio: bytearray) -> bool:
+        return self.ended
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class FakeModel:
+    def __init__(self, name: str = "en-ru-uk", languages: tuple = ("en", "ru", "uk")) -> None:
+        self.name, self.languages = name, list(languages)
+        self.calls: list[tuple[int, str]] = []
+        self.hints: list[tuple[list, list]] = []
+        self.fails = False
+        self.text = "включи свет"
+        self.turn = FakeListener()
+
+    def transcribe(self, pcm: bytes, language: str, names: list, terms: list) -> str:
         if self.fails:
             raise RuntimeError("boom")
         self.calls.append((len(pcm), language))
-        return "включи свет"
+        self.hints.append((names, terms))
+        return self.text
+
+    def listener(self, language: str) -> FakeListener:
+        return self.turn
 
 
 class ServerTest(unittest.IsolatedAsyncioTestCase):
@@ -58,10 +81,11 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.save_dir = Path(folder.name) / "saved"
-        self.recognizer = FakeRecognizer()
+        self.recognizer = FakeModel()
+        self.other = FakeModel("fr-de", ("fr", "de"))
         self.options = dict(server.DEFAULTS)
         self.server = AsyncServer.from_uri("tcp://127.0.0.1:0")
-        handler = partial(server.Handler, self.recognizer, self.options, self.save_dir, asyncio.Lock())
+        handler = partial(server.Handler, [self.recognizer, self.other], self.options, self.save_dir, asyncio.Lock())
         await self.server.start(handler)
         self.port = self.server._server.sockets[0].getsockname()[1]
 
@@ -86,7 +110,41 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
     async def test_describe(self) -> None:
         program = Info.from_event(await self.ask(Describe())).asr[0]
         self.assertEqual(program.name, "tinyasr")
-        self.assertEqual(program.models[0].languages, ["en", "ru", "uk"])
+        self.assertEqual([model.languages for model in program.models], [["en", "ru", "uk"], ["fr", "de"]])
+
+    async def test_the_language_picks_the_model(self) -> None:
+        answer = Transcript.from_event(await self.recognize(language="de-CH"))
+        self.assertEqual(answer.language, "de")
+        self.assertEqual(self.other.calls, [(len(PCM), "de")])
+        self.assertEqual(self.recognizer.calls, [])
+
+    async def test_hints_come_from_the_options_and_the_request(self) -> None:
+        self.options["hints"] = ["торшер"]
+        await self.ask(
+            Transcribe(language="ru", transcript_names=["Аквара"], transcript_terms=["бризер"]),
+            AudioStart(rate=16000, width=2, channels=1),
+            AudioStop(),
+        )
+        self.assertEqual(self.recognizer.hints, [(["торшер", "Аквара"], ["бризер"])])
+
+    async def test_end_of_turn_answers_before_the_audio_stops(self) -> None:
+        self.options.update(end_of_turn=True, save_audio=True)
+        self.recognizer.turn.ended = True
+        answer = await self.ask(
+            Transcribe(language="ru"),
+            AudioStart(rate=16000, width=2, channels=1),
+            AudioChunk(rate=16000, width=2, channels=1, audio=PCM),
+        )
+        self.assertEqual(Transcript.from_event(answer).text, "включи свет")
+        self.assertEqual(len(list(self.save_dir.glob("*.wav"))), 1)
+
+    async def test_end_of_turn_without_words_keeps_listening(self) -> None:
+        self.options["end_of_turn"] = True
+        self.recognizer.turn.ended = True
+        self.recognizer.text = ""
+        answer = Transcript.from_event(await self.recognize())
+        self.assertEqual(answer.text, "")
+        self.assertEqual(len(self.recognizer.calls), 2)  # at the pause and at the end of the audio
 
     async def test_transcript(self) -> None:
         answer = Transcript.from_event(await self.recognize(language="en-US"))
@@ -96,7 +154,7 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_errors_are_reported(self) -> None:
         for name, request in (
-            ("language", partial(self.recognize, language="de")),
+            ("language", partial(self.recognize, language="ja")),
             ("sample rate", partial(self.recognize, rate=8000)),
         ):
             with self.subTest(name), self.assertLogs("tinyasr", "ERROR"):
@@ -149,6 +207,52 @@ class PrepareTest(unittest.TestCase):
 
     def test_no_audio(self) -> None:
         self.assertEqual(len(server.prepare(b"")), 0)
+
+
+class ModelTest(unittest.TestCase):
+    def test_a_loaded_model_knows_its_name_and_languages(self) -> None:
+        with mock.patch.object(server.C, "CDLL") as library:
+            library.return_value.tinyasr_lang_count.return_value = 2
+            library.return_value.tinyasr_lang.side_effect = [b"fr", b"de"]
+            model = server.TinyAsr("lib.so", "fr-de", "fr-de.tzf", "vad.onnx", 4, 1)
+        self.assertEqual((model.name, model.languages), ("fr-de", ["fr", "de"]))
+
+    def test_the_dockerfile_builds_the_commit_of_the_catalog(self) -> None:
+        folder = Path(server.__file__).parent
+        self.assertIn(f"ARG TINYASR_COMMIT={server.COMMIT}\n", (folder / "Dockerfile").read_text("utf-8"))
+        schema = (folder / "config.yaml").read_text("utf-8")
+        self.assertIn(f"list({'|'.join(server.MODELS)})", schema)
+
+    def test_plain_and_variant_language_codes(self) -> None:
+        models = [FakeModel("uz", ("uz-Latn", "uz-Cyrl")), FakeModel()]
+        for asked, code, model in (("uz-cyrl", "uz-Cyrl", 0), ("uz", "uz", 0), ("en-US", "en", 1), (None, "ru", 1)):
+            with self.subTest(asked):
+                self.assertEqual(server.find_model(models, asked), (models[model], code))
+        self.assertIsNone(server.find_model(models, "ja"))
+
+    def test_a_model_is_downloaded_once_and_verified(self) -> None:
+        packed = gzip.compress(b"model")
+        checksum = hashlib.sha1(b"blob %d\0%s" % (len(packed), packed)).hexdigest()
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(server.MODELS, {"fr-de": checksum}):
+            source, target = Path(folder) / "fr-de.tzf.gz", Path(folder) / "models"
+            source.write_bytes(packed)
+            url = Path(folder).as_uri() + "/{name}.tzf.gz"
+            target.mkdir()
+            (target / "fr-de-000000000000.tzf").write_bytes(b"old")
+            with self.assertLogs("tinyasr", "INFO"):
+                path = server.fetch_model("fr-de", target, url)
+            self.assertEqual(path.read_bytes(), b"model")
+            self.assertEqual(list(target.iterdir()), [path])
+            source.unlink()
+            self.assertEqual(server.fetch_model("fr-de", target, url), path)  # no second download
+
+    def test_a_changed_download_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "fr-de.tzf.gz").write_bytes(gzip.compress(b"something else"))
+            url = Path(folder).as_uri() + "/{name}.tzf.gz"
+            with self.assertRaisesRegex(OSError, "damaged"), self.assertLogs("tinyasr", "INFO"):
+                server.fetch_model("fr-de", Path(folder) / "models", url)
+            self.assertFalse((Path(folder) / "models").exists())
 
 
 class StartupTest(unittest.TestCase):
