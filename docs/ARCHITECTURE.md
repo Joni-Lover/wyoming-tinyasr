@@ -24,7 +24,7 @@ The app replaces only the speech-to-text step.
 - One recognition runs at a time.
 - A failure is reported to Home Assistant as a Wyoming `error` event.
 - The app announces itself through the Supervisor `discovery` endpoint, over the Unix socket the Supervisor mounts into the container. It asks for no API token (`supervisor_api_tcp: false`). Supervisors without the socket are still served with a token.
-- No port is published; the watchdog restarts the app when TCP 10300 stops answering.
+- No port is published. The image has a `HEALTHCHECK` that asks the server to describe itself; with the watchdog switched on, the Supervisor restarts an unhealthy app.
 - The only mapped folder is the app's own configuration (`/config`), for recordings.
 
 ## Ideas, not implemented

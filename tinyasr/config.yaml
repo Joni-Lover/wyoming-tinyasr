@@ -13,7 +13,6 @@ discovery:
   - wyoming
 # discovery goes over the Unix socket, so the app needs no API token
 supervisor_api_tcp: false
-watchdog: tcp://[HOST]:[PORT:10300]
 map:
   - type: app_config
     read_only: false

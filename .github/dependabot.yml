@@ -8,6 +8,10 @@ updates:
     directory: /tinyasr
     schedule:
       interval: weekly
+    # a new Python or Debian release can change recognition: update it by hand, with a benchmark run
+    ignore:
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
   - package-ecosystem: pip
     directory: /tinyasr
     schedule:

@@ -34,4 +34,7 @@ COPY --from=build /tinyasr/LICENSE ./LICENSE.tinyasr
 # the licenses of what the image ships: TinyASR (above) and the Silero VAD model
 ADD https://raw.githubusercontent.com/snakers4/silero-vad/446da2ad95fc90d67a3b12e12ea3f5410b9b3ec4/LICENSE ./LICENSE.silero-vad
 COPY server.py ./
+# Supervisor restarts an unhealthy app when its watchdog is switched on
+HEALTHCHECK --start-period=2m --start-interval=2s --interval=30s --timeout=10s \
+    CMD ["python3", "-c", "import socket; s = socket.create_connection(('127.0.0.1', 10300), 5); s.sendall(b'{\"type\": \"describe\"}\\n'); assert b'info' in s.recv(64)"]
 CMD ["python3", "/app/server.py"]
